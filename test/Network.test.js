@@ -1627,4 +1627,52 @@ describe('Network', () => {
     });
     peer.on('error', () => {});
   });
+
+  it('should keep a C-FIND request pending while the SCP responds with warnings', (done) => {
+    class WarningScp extends AcceptingScp {
+      cFindRequest(request, callback) {
+        const responses = datasets.slice(0, 2).map((dataset) => {
+          const response = CFindResponse.fromRequest(request);
+          response.setStatus(Status.PendingWithWarnings);
+          response.setDataset(dataset);
+          return response;
+        });
+        const finalResponse = CFindResponse.fromRequest(request);
+        finalResponse.setStatus(Status.Success);
+        callback([...responses, finalResponse]);
+      }
+    }
+
+    const server = new Server(WarningScp);
+    server.on('networkError', (e) => {
+      throw e;
+    });
+    server.listen(2125);
+
+    const calls = [];
+
+    const client = new Client();
+    const request = CFindRequest.createStudyFindRequest({ PatientID: '' });
+    request.on('response', (response) => {
+      const dataset = response.getDataset();
+      calls.push(dataset ? dataset.getElement('PatientID') : response.getStatus());
+    });
+    request.on('done', () => {
+      calls.push('done');
+    });
+    client.addRequest(request);
+    client.on('closed', () => {
+      server.close();
+      try {
+        expect(calls).to.be.deep.eq(['12345', '54321', Status.Success, 'done']);
+        done();
+      } catch (err) {
+        done(err);
+      }
+    });
+    client.on('networkError', (e) => {
+      throw e;
+    });
+    client.send('127.0.0.1', 2125, 'CALLINGAET', 'CALLEDAET');
+  });
 });

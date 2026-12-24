@@ -68,6 +68,7 @@ declare namespace Status {
   const Success: number;
   const Cancel: number;
   const Pending: number;
+  const PendingWithWarnings: number;
   const ClassInstanceConflict: number;
   const DataSetSopClassMismatch: number;
   const DuplicateSOPInstance: number;
