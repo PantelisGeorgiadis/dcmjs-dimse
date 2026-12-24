@@ -727,6 +727,8 @@ class Network extends AsyncEventEmitter2 {
 
             if (!this.dimse.hasDataset()) {
               this._performDimse(presentationContext, this.dimse);
+              this.dimseStream = undefined;
+              this.dimseStoreStream = undefined;
               this.dimse = undefined;
               return;
             }
