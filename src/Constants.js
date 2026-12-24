@@ -175,6 +175,7 @@ const Status = {
   Success: 0x0000,
   Cancel: 0xfe00,
   Pending: 0xff00,
+  PendingWithWarnings: 0xff01,
   ClassInstanceConflict: 0x0119,
   DataSetSopClassMismatch: 0xa900,
   DuplicateSOPInstance: 0x0111,

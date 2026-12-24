@@ -569,6 +569,8 @@ class Response extends Command {
         return 'Cancel';
       case Status.Pending:
         return 'Pending';
+      case Status.PendingWithWarnings:
+        return 'Pending With Warnings';
       case Status.SopClassNotSupported:
         return 'SOP Class Not Supported';
       case Status.ClassInstanceConflict:
