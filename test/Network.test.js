@@ -1627,4 +1627,52 @@ describe('Network', () => {
     });
     peer.on('error', () => {});
   });
+
+  it('should not keep elements of a previous response without a dataset', (done) => {
+    class CountingScp extends AcceptingScp {
+      cGetRequest(request, callback) {
+        const pendingResponse = CGetResponse.fromRequest(request);
+        pendingResponse.setStatus(Status.Pending);
+        pendingResponse.setRemaining(1);
+        pendingResponse.setCompleted(1);
+
+        // The number of remaining sub-operations is not present in a Success response
+        const finalResponse = CGetResponse.fromRequest(request);
+        finalResponse.setStatus(Status.Success);
+        finalResponse.setCompleted(2);
+        callback([pendingResponse, finalResponse]);
+      }
+    }
+
+    const server = new Server(CountingScp);
+    server.on('networkError', (e) => {
+      throw e;
+    });
+    server.listen(2126);
+
+    const responses = [];
+
+    const client = new Client();
+    const request = CGetRequest.createStudyGetRequest('1.2.3');
+    request.on('response', (response) => {
+      responses.push([response.getStatus(), response.getRemaining(), response.getCompleted()]);
+    });
+    client.addRequest(request);
+    client.on('closed', () => {
+      server.close();
+      try {
+        expect(responses).to.be.deep.eq([
+          [Status.Pending, 1, 1],
+          [Status.Success, undefined, 2],
+        ]);
+        done();
+      } catch (err) {
+        done(err);
+      }
+    });
+    client.on('networkError', (e) => {
+      throw e;
+    });
+    client.send('127.0.0.1', 2126, 'CALLINGAET', 'CALLEDAET');
+  });
 });
